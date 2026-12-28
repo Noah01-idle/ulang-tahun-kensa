@@ -7780,7 +7780,23 @@
       showView('custom');
     };
 
+    window.retakePhotos = function () {
+      deselectAllStamps();
+      syncCameraViewportRatio();
+      resetShootingProgress();
+      showView('camera');
+      const hasLiveTrack = pbState.cameraStream &&
+        pbState.cameraStream.getVideoTracks &&
+        pbState.cameraStream.getVideoTracks().some(t => t.readyState === 'live');
+      if (hasLiveTrack) {
+        attachStreamToPreview(pbState.cameraStream);
+      } else {
+        initCameraDevices();
+      }
+    };
+
     window.refreshCameraDevices = function () {
+      stopCameraStream();
       initCameraDevices();
     };
 
@@ -7950,6 +7966,14 @@
       pbState.currentSlot = 0;
       pbState.isCountingDown = false;
       pbState.photos = {};
+      pbState.originalCapturedPhotos = [];
+      pbState.capturedPhotos = [];
+      pbState.cutoutPersonCache = [];
+      pbState.currentPostBg = 'real';
+      ['real', 'cosmic', 'floral', 'candle', 'sapphire'].forEach(c => {
+        const btn = document.getElementById(`btn-postbg-${c}`);
+        if (btn) btn.classList.toggle('active', c === 'real');
+      });
 
       PB_LAYOUTS.forEach(l => {
         const count = getLayoutPhotoCount(l);
@@ -8063,6 +8087,8 @@
         const slotIndex = pbState.currentSlot;
 
         delete pbState.photos[slotIndex];
+        if (pbState.originalCapturedPhotos) pbState.originalCapturedPhotos[slotIndex] = null;
+        if (pbState.cutoutPersonCache) pbState.cutoutPersonCache[slotIndex] = null;
 
         PB_LAYOUTS.forEach(l => {
           const img = document.getElementById(`pb-${l}-slot-img-${slotIndex}`);
