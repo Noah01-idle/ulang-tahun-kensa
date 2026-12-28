@@ -1,0 +1,14 @@
+# File sensitif / rahasia
+.env
+.env.*
+*.key
+*.pem
+*.p12
+secrets.*
+
+# File backup & temporary
+*.bak
+*.tmp
+*.log
+.DS_Store
+Thumbs.db
